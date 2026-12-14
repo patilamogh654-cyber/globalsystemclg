@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL =
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env?.API_URL ?? "http://127.0.0.1:8000";
 
 async function loginAs(page: Page, email: string) {
   await page.goto("/login");
@@ -34,9 +36,14 @@ test("Full Demo Script end-to-end flow", async ({ page, request }) => {
     data: { email: "ananya.sharma@globalsystem.local", password: "Demo@1234" },
   });
   const devToken = (await devLoginRes.json()).access_token as string;
+  const subsRes = await request.get(`${API_URL}/subscriptions`, {
+    headers: { Authorization: `Bearer ${devToken}` },
+  });
+  const firstSubId = ((await subsRes.json()) as Array<{ id: number }>)[0].id;
+
   const deniedInvoiceRes = await request.post(`${API_URL}/invoices/generate`, {
     headers: { Authorization: `Bearer ${devToken}` },
-    data: { subscription_id: 1, period_start: "2026-12-01", period_end: "2026-12-31" },
+    data: { subscription_id: firstSubId, period_start: "2026-12-01", period_end: "2026-12-31" },
   });
   expect(deniedInvoiceRes.status()).toBe(403);
 
@@ -45,7 +52,11 @@ test("Full Demo Script end-to-end flow", async ({ page, request }) => {
     data: { email: "priya.nair@globalsystem.local", password: "Demo@1234" },
   });
   const pmToken = (await pmLoginRes.json()).access_token as string;
-  const skipStageRes = await request.patch(`${API_URL}/projects/1/stage`, {
+  const projectsRes = await request.get(`${API_URL}/projects`, {
+    headers: { Authorization: `Bearer ${pmToken}` },
+  });
+  const firstProjectId = ((await projectsRes.json()) as Array<{ id: number }>)[0].id;
+  const skipStageRes = await request.patch(`${API_URL}/projects/${firstProjectId}/stage`, {
     headers: { Authorization: `Bearer ${pmToken}` },
     data: { stage: "released" },
   });
