@@ -17,7 +17,7 @@ from app.services.requirement_service import (
 )
 
 READ_ROLES = ("Admin", "PM", "Developer")
-CREATE_ROLES = ("Developer", "Admin")
+CREATE_ROLES = ("Developer", "PM", "Admin")
 APPROVE_ROLES = ("Admin", "PM")
 
 router = APIRouter(prefix="/requirements", tags=["requirements"])
@@ -46,7 +46,7 @@ def create_requirement(
     current_employee: CurrentEmployee = Depends(require_role(*CREATE_ROLES)),
     db: Session = Depends(get_db),
 ) -> RequirementResponse:
-    """Create a requirement in draft status (Developer and Admin)."""
+    """Create a requirement in draft status (Developer, PM, and Admin)."""
     requirement = create_requirement_record(db, payload, created_by=current_employee.id)
     write_audit(
         db,

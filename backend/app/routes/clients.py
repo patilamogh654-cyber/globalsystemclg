@@ -23,7 +23,6 @@ from app.services.client_service import (
 )
 
 ALL_ROLES = ("Admin", "PM", "Developer", "Finance")
-READ_ROLES = ("Admin", "PM", "Developer")
 WRITE_ROLES = ("Admin", "PM")
 
 router = APIRouter(tags=["clients"])
@@ -83,13 +82,13 @@ def patch_client(
 @router.get(
     "/client-systems",
     response_model=list[ClientSystemResponse],
-    dependencies=[Depends(require_role(*READ_ROLES))],
+    dependencies=[Depends(require_role(*ALL_ROLES))],
 )
 def get_client_systems(
     client_id: int | None = None,
     db: Session = Depends(get_db),
 ) -> list[ClientSystemResponse]:
-    """List client systems (Admin, PM, and Developer)."""
+    """List client systems (all authenticated roles)."""
     return list_all_client_systems(db, client_id=client_id)
 
 
