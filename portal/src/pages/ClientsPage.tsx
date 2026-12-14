@@ -95,86 +95,115 @@ export function ClientsPage() {
     }
   }
 
+  const clientNameById = new Map(clients.map((c) => [c.id, c.name]));
+
   return (
     <Layout>
-      <h1>Clients & Systems</h1>
-      {error && <p role="alert" style={{ color: "#b91c1c" }}>{error}</p>}
+      <div className="page-header">
+        <div>
+          <h1>Clients & Systems</h1>
+          <p className="page-subtitle">
+            Client organizations and the software systems Global System manages for them
+          </p>
+        </div>
+      </div>
 
-      <section style={{ marginTop: "1.5rem" }}>
-        <h2>Clients</h2>
-        <ul>
-          {clients.map((client) => (
-            <li key={client.id}>
-              <strong>{client.name}</strong> — {client.contact_name} ({client.contact_email}) [
-              {client.status}]
-            </li>
-          ))}
-        </ul>
+      {error && <p role="alert" className="alert-error">{error}</p>}
 
-        {canManage && (
-          <form onSubmit={handleCreateClient} style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
-            <input
-              placeholder="Client name"
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              required
-            />
-            <input
-              placeholder="Contact name"
-              value={contactName}
-              onChange={(e) => setContactName(e.target.value)}
-              required
-            />
-            <input
-              type="email"
-              placeholder="Contact email"
-              value={contactEmail}
-              onChange={(e) => setContactEmail(e.target.value)}
-              required
-            />
-            <button type="submit">Add Client</button>
-          </form>
-        )}
-      </section>
+      <div className="grid-2">
+        <section className="card">
+          <h2>Clients ({clients.length})</h2>
+          <ul className="list-clean" style={{ marginTop: "0.75rem" }}>
+            {clients.map((client) => (
+              <li key={client.id} className="list-item">
+                <div>
+                  <strong>{client.name}</strong>
+                  <div style={{ fontSize: "0.82rem", color: "var(--text-subtle)" }}>
+                    {client.contact_name} · {client.contact_email}
+                  </div>
+                </div>
+                <span className="badge badge-success">{client.status}</span>
+              </li>
+            ))}
+          </ul>
 
-      <section style={{ marginTop: "2rem" }}>
-        <h2>Client Systems</h2>
-        <ul>
-          {systems.map((sys) => (
-            <li key={sys.id}>
-              <strong>{sys.name}</strong> ({sys.type}) — Client #{sys.client_id} [{sys.status}]
-            </li>
-          ))}
-        </ul>
+          {canManage && (
+            <form onSubmit={handleCreateClient} className="form-row" style={{ marginTop: "1rem" }}>
+              <input
+                className="input"
+                placeholder="Client name"
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+                required
+              />
+              <input
+                className="input"
+                placeholder="Contact name"
+                value={contactName}
+                onChange={(e) => setContactName(e.target.value)}
+                required
+              />
+              <input
+                className="input"
+                type="email"
+                placeholder="Contact email"
+                value={contactEmail}
+                onChange={(e) => setContactEmail(e.target.value)}
+                required
+              />
+              <button type="submit" className="btn btn-primary btn-sm">Add Client</button>
+            </form>
+          )}
+        </section>
 
-        {canManage && clients.length > 0 && (
-          <form onSubmit={handleCreateSystem} style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
-            <select
-              value={systemClientId}
-              onChange={(e) => setSystemClientId(Number(e.target.value))}
-            >
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <input
-              placeholder="System name"
-              value={systemName}
-              onChange={(e) => setSystemName(e.target.value)}
-              required
-            />
-            <input
-              placeholder="System type"
-              value={systemType}
-              onChange={(e) => setSystemType(e.target.value)}
-              required
-            />
-            <button type="submit">Add System</button>
-          </form>
-        )}
-      </section>
+        <section className="card">
+          <h2>Client Systems ({systems.length})</h2>
+          <ul className="list-clean" style={{ marginTop: "0.75rem" }}>
+            {systems.map((sys) => (
+              <li key={sys.id} className="list-item">
+                <div>
+                  <strong>{sys.name}</strong>
+                  <div style={{ fontSize: "0.82rem", color: "var(--text-subtle)" }}>
+                    {clientNameById.get(sys.client_id) ?? `Client #${sys.client_id}`} · {sys.type}
+                  </div>
+                </div>
+                <span className="badge badge-info">{sys.status}</span>
+              </li>
+            ))}
+          </ul>
+
+          {canManage && clients.length > 0 && (
+            <form onSubmit={handleCreateSystem} className="form-row" style={{ marginTop: "1rem" }}>
+              <select
+                className="select"
+                value={systemClientId}
+                onChange={(e) => setSystemClientId(Number(e.target.value))}
+              >
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="input"
+                placeholder="System name"
+                value={systemName}
+                onChange={(e) => setSystemName(e.target.value)}
+                required
+              />
+              <input
+                className="input"
+                placeholder="System type"
+                value={systemType}
+                onChange={(e) => setSystemType(e.target.value)}
+                required
+              />
+              <button type="submit" className="btn btn-primary btn-sm">Add System</button>
+            </form>
+          )}
+        </section>
+      </div>
     </Layout>
   );
 }

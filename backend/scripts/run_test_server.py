@@ -14,6 +14,11 @@ from alembic.config import Config
 import uvicorn
 
 from app.config import settings
+
+E2E_DATABASE_PATH = BACKEND_DIR / "local_e2e.db"
+settings.DATABASE_URL = f"sqlite+pysqlite:///{E2E_DATABASE_PATH.as_posix()}"
+settings.JWT_SECRET = "e2e-test-only-secret-key-with-at-least-32-characters"
+
 from app.database import SessionLocal
 from app.services import billing_analyst, requirements_agent
 from scripts.reseed import reseed
@@ -74,6 +79,8 @@ class _E2ERequirementsLLM:
 
 
 def main() -> None:
+    E2E_DATABASE_PATH.unlink(missing_ok=True)
+
     alembic_cfg = Config(str(BACKEND_DIR / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
     alembic_cfg.set_main_option("sqlalchemy.url", settings.DATABASE_URL)

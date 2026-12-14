@@ -9,9 +9,17 @@ export default defineConfig({
   },
   webServer: process.env.BASE_URL
     ? undefined
-    : {
-        command: "npm run dev -- --host localhost --port 5173",
-        url: "http://localhost:5173",
-        reuseExistingServer: !process.env.CI,
-      },
+    : [
+        {
+          command: ".venv\\Scripts\\python.exe scripts/run_test_server.py",
+          cwd: "../backend",
+          url: "http://127.0.0.1:8000/health",
+          reuseExistingServer: !process.env.CI,
+        },
+        {
+          command: "npm run dev -- --host localhost --port 5173",
+          url: "http://localhost:5173",
+          reuseExistingServer: !process.env.CI,
+        },
+      ],
 });

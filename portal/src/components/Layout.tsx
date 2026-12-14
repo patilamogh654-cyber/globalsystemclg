@@ -3,12 +3,12 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const NAV_LINKS = [
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/clients", label: "Clients & Systems" },
-  { to: "/projects", label: "Projects & Requirements" },
-  { to: "/billing", label: "Billing" },
-  { to: "/ai-help", label: "AI Help" },
-  { to: "/audit-logs", label: "Audit Log" },
+  { to: "/dashboard", label: "Dashboard", adminOnly: false },
+  { to: "/clients", label: "Clients & Systems", adminOnly: false },
+  { to: "/projects", label: "Projects & Requirements", adminOnly: false },
+  { to: "/billing", label: "Billing", adminOnly: false },
+  { to: "/ai-help", label: "AI Help", adminOnly: false },
+  { to: "/audit-logs", label: "Audit Log", adminOnly: true },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -20,46 +20,38 @@ export function Layout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div style={{ maxWidth: 960, margin: "2rem auto", padding: "0 1rem", fontFamily: "sans-serif" }}>
-      <nav
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          borderBottom: "1px solid #e5e7eb",
-          paddingBottom: "0.75rem",
-          marginBottom: "1.5rem",
-          gap: "1rem",
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              style={{
-                textDecoration: "none",
-                fontWeight: location.pathname === link.to ? 700 : 400,
-                color: location.pathname === link.to ? "#111827" : "#4b5563",
-              }}
-            >
-              {link.label}
-            </Link>
-          ))}
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link to="/dashboard" className="brand">
+            <span className="brand-mark">GS</span>
+            <span>Global System</span>
+          </Link>
+          <nav className="nav-links" aria-label="Primary">
+            {NAV_LINKS.filter((link) => !link.adminOnly || user?.role === "Admin").map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`nav-link${location.pathname === link.to ? " active" : ""}`}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="user-bar">
+            {user && (
+              <>
+                <span className="user-meta">{user.email}</span>
+                <span className="badge badge-primary">{user.role}</span>
+              </>
+            )}
+            <button type="button" className="btn btn-sm" onClick={logout}>
+              Log out
+            </button>
+          </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          {user && (
-            <span style={{ fontSize: "0.875rem", color: "#374151" }}>
-              {user.email} ({user.role})
-            </span>
-          )}
-          <button type="button" onClick={logout}>
-            Log out
-          </button>
-        </div>
-      </nav>
-      {children}
+      </header>
+      <main className="page-container">{children}</main>
     </div>
   );
 }

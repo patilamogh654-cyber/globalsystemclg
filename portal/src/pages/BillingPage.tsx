@@ -29,6 +29,13 @@ interface Invoice {
   status: string;
 }
 
+function invoiceBadgeClass(status: string): string {
+  if (status === "paid") return "badge badge-success";
+  if (status === "overdue") return "badge badge-danger";
+  if (status === "sent") return "badge badge-info";
+  return "badge badge-warning";
+}
+
 export function BillingPage() {
   const { user } = useAuth();
   const canManageBilling = user?.role === "Finance" || user?.role === "Admin";
@@ -84,73 +91,108 @@ export function BillingPage() {
 
   return (
     <Layout>
-      <h1>Billing</h1>
-      {error && <p role="alert" style={{ color: "#b91c1c" }}>{error}</p>}
+      <div className="page-header">
+        <div>
+          <h1>Billing</h1>
+          <p className="page-subtitle">
+            Client subscriptions, metered usage records, and generated invoices
+          </p>
+        </div>
+      </div>
 
-      <section style={{ marginTop: "1.5rem" }}>
-        <h2>Subscriptions</h2>
-        <ul>
+      {error && <p role="alert" className="alert-error">{error}</p>}
+
+      <section className="card">
+        <h2>Subscriptions ({subscriptions.length})</h2>
+        <ul className="list-clean" style={{ marginTop: "0.75rem" }}>
           {subscriptions.map((sub) => (
-            <li key={sub.id}>
-              Subscription #{sub.id} — Client #{sub.client_id} | {sub.billing_unit} @ ₹{sub.rate}{" "}
-              [{sub.status}]
+            <li key={sub.id} className="list-item">
+              <div>
+                <strong>Subscription #{sub.id}</strong> — Client #{sub.client_id}
+                <div style={{ fontSize: "0.82rem", color: "var(--text-subtle)" }}>
+                  {sub.billing_unit} @ ₹{sub.rate} per unit
+                </div>
+              </div>
+              <span className="badge badge-success">{sub.status}</span>
             </li>
           ))}
         </ul>
       </section>
 
-      <section style={{ marginTop: "2rem" }}>
-        <h2>Invoices</h2>
-        {canManageBilling && subscriptions.length > 0 && (
-          <form
-            onSubmit={handleGenerateInvoice}
-            style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.75rem" }}
-          >
-            <select
-              value={subscriptionId}
-              onChange={(e) => setSubscriptionId(Number(e.target.value))}
-            >
-              {subscriptions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  Sub #{s.id} ({s.billing_unit})
-                </option>
-              ))}
-            </select>
-            <input
-              type="date"
-              value={periodStart}
-              onChange={(e) => setPeriodStart(e.target.value)}
-              required
-            />
-            <input
-              type="date"
-              value={periodEnd}
-              onChange={(e) => setPeriodEnd(e.target.value)}
-              required
-            />
-            <button type="submit">Generate Invoice</button>
-          </form>
-        )}
+      <section className="card" style={{ marginTop: "1.25rem" }}>
+        <div className="page-header" style={{ marginBottom: "0.9rem" }}>
+          <h2>Invoices ({invoices.length})</h2>
+          {canManageBilling && subscriptions.length > 0 && (
+            <form onSubmit={handleGenerateInvoice} className="form-row">
+              <select
+                className="select"
+                value={subscriptionId}
+                onChange={(e) => setSubscriptionId(Number(e.target.value))}
+              >
+                {subscriptions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    Sub #{s.id} ({s.billing_unit})
+                  </option>
+                ))}
+              </select>
+              <input
+                className="input"
+                type="date"
+                value={periodStart}
+                onChange={(e) => setPeriodStart(e.target.value)}
+                required
+              />
+              <input
+                className="input"
+                type="date"
+                value={periodEnd}
+                onChange={(e) => setPeriodEnd(e.target.value)}
+                required
+              />
+              <button type="submit" className="btn btn-primary btn-sm">
+                Generate Invoice
+              </button>
+            </form>
+          )}
+        </div>
 
-        <ul>
+        <ul className="list-clean">
           {invoices.map((inv) => (
-            <li key={inv.id}>
-              Invoice #{inv.id}: {inv.period_start} → {inv.period_end} | {inv.total_usage} units |{" "}
-              {inv.total_amount} [{inv.status}]
+            <li key={inv.id} className="list-item">
+              <div>
+                <strong>Invoice #{inv.id}</strong> · {inv.period_start} → {inv.period_end}
+                <div style={{ fontSize: "0.82rem", color: "var(--text-subtle)" }}>
+                  {inv.total_usage.toLocaleString()} units · ₹{inv.total_amount.toLocaleString()}
+                </div>
+              </div>
+              <span className={invoiceBadgeClass(inv.status)}>{inv.status}</span>
             </li>
           ))}
         </ul>
       </section>
 
-      <section style={{ marginTop: "2rem" }}>
+      <section className="card" style={{ marginTop: "1.25rem" }}>
         <h2>Usage Records ({usageRecords.length})</h2>
-        <ul>
-          {usageRecords.map((rec) => (
-            <li key={rec.id}>
-              {rec.recorded_date}: {rec.quantity} units (Sub #{rec.subscription_id})
-            </li>
-          ))}
-        </ul>
+        <div className="table-wrap" style={{ marginTop: "0.75rem" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Subscription</th>
+                <th>Quantity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usageRecords.map((rec) => (
+                <tr key={rec.id}>
+                  <td>{rec.recorded_date}</td>
+                  <td>Sub #{rec.subscription_id}</td>
+                  <td>{rec.quantity.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </Layout>
   );

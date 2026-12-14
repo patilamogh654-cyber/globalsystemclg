@@ -24,6 +24,7 @@ ALL_ROLES = ("Admin", "PM", "Developer", "Finance")
 PROPOSE_ROLES = ("Developer", "PM", "Admin")
 DECIDE_ROLES = ("PM", "Admin")
 FINANCE_ROLES = ("Finance", "Admin")
+APPROVAL_READ_ROLES = ("Admin", "PM", "Developer")
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 
@@ -72,7 +73,7 @@ def propose_requirement(
 @router.get(
     "/requirements/approvals",
     response_model=list[AgentApprovalResponse],
-    dependencies=[Depends(require_role(*ALL_ROLES))],
+    dependencies=[Depends(require_role(*APPROVAL_READ_ROLES))],
 )
 def get_requirement_approvals(
     db: Session = Depends(get_db),

@@ -11,6 +11,7 @@ from app.models import Client, Employee, Project
 from app.services.agent_tools import (
     compare_months,
     get_invoices,
+    get_overdue_invoices,
     get_requirements,
     get_usage_by_month,
 )
@@ -111,47 +112,16 @@ def test_agent_tools_return_prudent_clothing_data(seeded_session: Session) -> No
 def test_agent_tools_raise_permission_error_for_disallowed_roles(
     seeded_session: Session,
 ) -> None:
-    dev_emp = _employee_by_role(seeded_session, "Developer")
     finance_emp = _employee_by_role(seeded_session, "Finance")
-    client = seeded_session.scalar(
-        select(Client).where(Client.name == "Prudent Clothing")
-    )
     project = seeded_session.scalar(select(Project))
-    assert client is not None and project is not None
-
-    with pytest.raises(PermissionError):
-        get_usage_by_month(
-            seeded_session,
-            client.id,
-            "2026-10",
-            employee_id=dev_emp.id,
-            role="Developer",
-        )
-
-    with pytest.raises(PermissionError):
-        get_invoices(
-            seeded_session,
-            client.id,
-            employee_id=dev_emp.id,
-            role="Developer",
-        )
-
-    with pytest.raises(PermissionError):
-        compare_months(
-            seeded_session,
-            client.id,
-            "2026-09",
-            "2026-10",
-            employee_id=dev_emp.id,
-            role="Developer",
-        )
+    assert project is not None
 
     # Spoofed role argument must also be rejected
     with pytest.raises(PermissionError):
         get_invoices(
             seeded_session,
-            client.id,
-            employee_id=dev_emp.id,
+            1,
+            employee_id=finance_emp.id,
             role="Admin",
         )
 
@@ -162,3 +132,64 @@ def test_agent_tools_raise_permission_error_for_disallowed_roles(
             employee_id=finance_emp.id,
             role="Finance",
         )
+
+
+def test_billing_read_tools_allow_all_documented_read_roles(
+    seeded_session: Session,
+) -> None:
+    client = seeded_session.scalar(
+        select(Client).where(Client.name == "Prudent Clothing")
+    )
+    assert client is not None
+
+    for role in ("Admin", "PM", "Developer", "Finance"):
+        employee = _employee_by_role(seeded_session, role)
+        usage = get_usage_by_month(
+            seeded_session,
+            client.id,
+            "2026-10",
+            employee_id=employee.id,
+            role=role,
+        )
+        invoices = get_invoices(
+            seeded_session,
+            client.id,
+            employee_id=employee.id,
+            role=role,
+        )
+        comparison = compare_months(
+            seeded_session,
+            client.id,
+            "2026-09",
+            "2026-10",
+            employee_id=employee.id,
+            role=role,
+        )
+
+        assert usage["total_quantity"] == 6050
+        assert len(invoices) == 6
+        assert comparison["difference"] == 1550
+
+
+def test_collections_tool_remains_finance_admin_only(
+    seeded_session: Session,
+) -> None:
+    for role in ("Admin", "Finance"):
+        employee = _employee_by_role(seeded_session, role)
+        assert isinstance(
+            get_overdue_invoices(
+                seeded_session,
+                employee_id=employee.id,
+                role=role,
+            ),
+            list,
+        )
+
+    for role in ("PM", "Developer"):
+        employee = _employee_by_role(seeded_session, role)
+        with pytest.raises(PermissionError):
+            get_overdue_invoices(
+                seeded_session,
+                employee_id=employee.id,
+                role=role,
+            )

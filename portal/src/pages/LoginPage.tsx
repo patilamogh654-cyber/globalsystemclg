@@ -32,40 +32,52 @@ export function LoginPage() {
   }
 
   return (
-    <main style={{ maxWidth: 360, margin: "4rem auto", fontFamily: "sans-serif" }}>
-      <h1>Sign in</h1>
-      <form onSubmit={handleSubmit} style={{ display: "grid", gap: "0.75rem" }}>
-        <label>
-          Email
-          <input
-            type="email"
-            name="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
-          />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            name="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
-          />
-        </label>
-        {error && (
-          <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={submitting} style={{ padding: "0.6rem" }}>
-          {submitting ? "Signing in..." : "Sign in"}
-        </button>
-      </form>
-    </main>
+    <div className="auth-backdrop">
+      <main className="auth-card">
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "1rem" }}>
+          <span className="brand-mark">GS</span>
+          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>Global System</span>
+        </div>
+        <h1 style={{ fontSize: "1.4rem" }}>Sign in</h1>
+        <p className="page-subtitle" style={{ marginBottom: "1.25rem" }}>
+          Internal operations & billing portal
+        </p>
+
+        <form onSubmit={handleSubmit} style={{ display: "grid", gap: "0.9rem" }}>
+          <label style={{ display: "grid", gap: "0.3rem", fontSize: "0.875rem", fontWeight: 500 }}>
+            Email
+            <input
+              className="input"
+              type="email"
+              name="email"
+              placeholder="name@globalsystem.local"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label style={{ display: "grid", gap: "0.3rem", fontSize: "0.875rem", fontWeight: 500 }}>
+            Password
+            <input
+              className="input"
+              type="password"
+              name="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+          {error && (
+            <p role="alert" className="alert-error" style={{ margin: 0 }}>
+              {error}
+            </p>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? "Signing in..." : "Sign in"}
+          </button>
+        </form>
+      </main>
+    </div>
   );
 }

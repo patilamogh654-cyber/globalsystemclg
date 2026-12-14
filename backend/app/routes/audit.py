@@ -7,15 +7,13 @@ from app.dependencies.auth import require_role
 from app.models import AuditLog
 from app.schemas.audit import AuditLogResponse
 
-ALL_ROLES = ("Admin", "PM", "Developer", "Finance")
-
 router = APIRouter(prefix="/audit-logs", tags=["audit"])
 
 
 @router.get(
     "",
     response_model=list[AuditLogResponse],
-    dependencies=[Depends(require_role(*ALL_ROLES))],
+    dependencies=[Depends(require_role("Admin"))],
 )
 def get_audit_logs(db: Session = Depends(get_db)) -> list[AuditLogResponse]:
     """Return recent audit log entries (newest first)."""

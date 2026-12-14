@@ -19,6 +19,8 @@ interface Requirement {
   created_by: number;
 }
 
+const STAGES = ["requirements", "planning", "development", "testing", "released"] as const;
+
 const NEXT_STAGE: Record<string, string | null> = {
   requirements: "planning",
   planning: "development",
@@ -26,6 +28,12 @@ const NEXT_STAGE: Record<string, string | null> = {
   testing: "released",
   released: null,
 };
+
+function statusBadgeClass(status: Requirement["status"]): string {
+  if (status === "approved") return "badge badge-success";
+  if (status === "rejected") return "badge badge-danger";
+  return "badge badge-warning";
+}
 
 export function ProjectsPage() {
   const { user } = useAuth();
@@ -35,6 +43,7 @@ export function ProjectsPage() {
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
+  const [statusFilter, setStatusFilter] = useState<"all" | Requirement["status"]>("all");
   const [error, setError] = useState<string | null>(null);
 
   const [reqProjectId, setReqProjectId] = useState<number>(0);
@@ -107,32 +116,54 @@ export function ProjectsPage() {
     }
   }
 
+  const filteredRequirements =
+    statusFilter === "all"
+      ? requirements
+      : requirements.filter((r) => r.status === statusFilter);
+
   return (
     <Layout>
-      <h1>Projects & Requirements</h1>
-      {error && <p role="alert" style={{ color: "#b91c1c" }}>{error}</p>}
+      <div className="page-header">
+        <div>
+          <h1>Projects & Requirements</h1>
+          <p className="page-subtitle">
+            Track delivery stages and review project requirements
+          </p>
+        </div>
+      </div>
 
-      <section style={{ marginTop: "1.5rem" }}>
-        <h2>Projects</h2>
-        <ul style={{ display: "grid", gap: "0.5rem", paddingLeft: "1.25rem" }}>
+      {error && <p role="alert" className="alert-error">{error}</p>}
+
+      <section className="card">
+        <h2>Projects ({projects.length})</h2>
+        <ul className="list-clean" style={{ marginTop: "0.75rem" }}>
           {projects.map((project) => {
             const nextStage = NEXT_STAGE[project.stage];
+            const currentIdx = STAGES.indexOf(project.stage as (typeof STAGES)[number]);
             return (
-              <li key={project.id} style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <strong>{project.name}</strong>
-                <span
-                  style={{
-                    padding: "0.15rem 0.5rem",
-                    borderRadius: 999,
-                    background: "#e0f2fe",
-                    fontSize: "0.8rem",
-                  }}
-                >
-                  {project.stage}
-                </span>
+              <li key={project.id} className="list-item">
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <strong>{project.name}</strong>
+                    <span className="badge badge-info">{project.stage}</span>
+                  </div>
+                  <div className="pipeline">
+                    {STAGES.map((stage, idx) => (
+                      <span
+                        key={stage}
+                        className={`pipeline-step${
+                          idx < currentIdx ? " done" : idx === currentIdx ? " current" : ""
+                        }`}
+                      >
+                        {stage}
+                      </span>
+                    ))}
+                  </div>
+                </div>
                 {canManage && nextStage && (
                   <button
                     type="button"
+                    className="btn btn-primary btn-sm"
                     onClick={() => void handleAdvanceStage(project.id, nextStage)}
                   >
                     Move to {nextStage}
@@ -144,45 +175,63 @@ export function ProjectsPage() {
         </ul>
       </section>
 
-      <section style={{ marginTop: "2rem" }}>
-        <h2>Requirements</h2>
-        <ul style={{ display: "grid", gap: "0.5rem", paddingLeft: "1.25rem" }}>
-          {requirements.map((req) => (
-            <li key={req.id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-              <strong>{req.title}</strong>
-              <span
-                style={{
-                  padding: "0.15rem 0.5rem",
-                  borderRadius: 999,
-                  background: "#f3f4f6",
-                  fontSize: "0.8rem",
-                }}
+      <section className="card" style={{ marginTop: "1.25rem" }}>
+        <div className="page-header" style={{ marginBottom: "0.9rem" }}>
+          <h2>Requirements ({filteredRequirements.length})</h2>
+          <div className="form-row">
+            {(["all", "draft", "approved", "rejected"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className={`btn btn-sm${statusFilter === tab ? " btn-primary" : ""}`}
+                onClick={() => setStatusFilter(tab)}
               >
-                {req.status}
-              </span>
+                {tab}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <ul className="list-clean">
+          {filteredRequirements.map((req) => (
+            <li key={req.id} className="list-item">
+              <div style={{ maxWidth: "70%" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <strong>{req.title}</strong>
+                  <span className={statusBadgeClass(req.status)}>{req.status}</span>
+                </div>
+                {req.description && (
+                  <div style={{ fontSize: "0.82rem", color: "var(--text-subtle)", marginTop: "0.2rem" }}>
+                    {req.description}
+                  </div>
+                )}
+              </div>
               {canManage && (
-                <>
+                <div className="form-row">
                   <button
                     type="button"
+                    className="btn btn-success btn-sm"
                     onClick={() => void handleRequirementStatus(req.id, "approved")}
                   >
                     Approve
                   </button>
                   <button
                     type="button"
+                    className="btn btn-danger btn-sm"
                     onClick={() => void handleRequirementStatus(req.id, "rejected")}
                   >
                     Reject
                   </button>
-                </>
+                </div>
               )}
             </li>
           ))}
         </ul>
 
         {canCreateRequirement && projects.length > 0 && (
-          <form onSubmit={handleCreateRequirement} style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+          <form onSubmit={handleCreateRequirement} className="form-row" style={{ marginTop: "1rem" }}>
             <select
+              className="select"
               value={reqProjectId}
               onChange={(e) => setReqProjectId(Number(e.target.value))}
             >
@@ -193,17 +242,20 @@ export function ProjectsPage() {
               ))}
             </select>
             <input
+              className="input"
               placeholder="Requirement title"
               value={reqTitle}
               onChange={(e) => setReqTitle(e.target.value)}
               required
             />
             <input
+              className="input"
+              style={{ flex: 1, minWidth: 200 }}
               placeholder="Description"
               value={reqDescription}
               onChange={(e) => setReqDescription(e.target.value)}
             />
-            <button type="submit">Add Requirement</button>
+            <button type="submit" className="btn btn-primary btn-sm">Add Requirement</button>
           </form>
         )}
       </section>

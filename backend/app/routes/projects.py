@@ -12,8 +12,9 @@ from app.services.project_service import (
     list_all_projects,
 )
 
-ALL_ROLES = ("Admin", "PM", "Developer", "Finance")
-WRITE_ROLES = ("Admin", "PM")
+READ_ROLES = ("Admin", "PM", "Developer")
+CREATE_ROLES = ("Admin",)
+STAGE_ROLES = ("Admin", "PM")
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -21,10 +22,10 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 @router.get(
     "",
     response_model=list[ProjectResponse],
-    dependencies=[Depends(require_role(*ALL_ROLES))],
+    dependencies=[Depends(require_role(*READ_ROLES))],
 )
 def get_projects(db: Session = Depends(get_db)) -> list[ProjectResponse]:
-    """List all projects (all authenticated roles)."""
+    """List projects (Admin, PM, and Developer)."""
     return list_all_projects(db)
 
 
@@ -35,10 +36,10 @@ def get_projects(db: Session = Depends(get_db)) -> list[ProjectResponse]:
 )
 def create_project(
     payload: ProjectCreate,
-    current_employee: CurrentEmployee = Depends(require_role(*WRITE_ROLES)),
+    current_employee: CurrentEmployee = Depends(require_role(*CREATE_ROLES)),
     db: Session = Depends(get_db),
 ) -> ProjectResponse:
-    """Create a project (Admin and PM only)."""
+    """Create a project (Admin only)."""
     project = create_project_record(db, payload)
     write_audit(
         db,
@@ -54,7 +55,7 @@ def create_project(
 def patch_project_stage(
     project_id: int,
     payload: ProjectStageUpdate,
-    current_employee: CurrentEmployee = Depends(require_role(*WRITE_ROLES)),
+    current_employee: CurrentEmployee = Depends(require_role(*STAGE_ROLES)),
     db: Session = Depends(get_db),
 ) -> ProjectResponse:
     """Advance a project to the immediately next stage (Admin and PM only)."""

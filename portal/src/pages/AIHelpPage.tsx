@@ -35,6 +35,11 @@ interface AgentApproval {
   created_requirement_id?: number | null;
 }
 
+const SAMPLE_QUESTIONS = [
+  "Why did Prudent's invoice go up?",
+  "Compare September and October usage for Prudent Clothing.",
+];
+
 export function AIHelpPage() {
   const { user } = useAuth();
   const canPropose =
@@ -131,121 +136,157 @@ export function AIHelpPage() {
 
   return (
     <Layout>
-      <h1>AI Help</h1>
-      {error && (
-        <p role="alert" style={{ color: "#b91c1c" }}>
-          {error}
-        </p>
-      )}
-
-      <section style={{ marginTop: "1.5rem" }}>
-        <h2>Billing Analyst</h2>
-        <div
-          data-testid="billing-chat-log"
-          style={{
-            border: "1px solid #e5e7eb",
-            borderRadius: 8,
-            padding: "0.75rem",
-            minHeight: 100,
-            marginBottom: "0.75rem",
-            display: "grid",
-            gap: "0.5rem",
-            background: "#f9fafb",
-          }}
-        >
-          {messages.length === 0 && (
-            <span style={{ color: "#6b7280", fontSize: "0.875rem" }}>
-              Ask a question about client usage or invoices.
-            </span>
-          )}
-          {messages.map((msg, idx) => (
-            <div key={idx}>
-              <strong>{msg.sender === "user" ? "You" : "Billing Analyst"}:</strong>{" "}
-              {msg.text}
-            </div>
-          ))}
+      <div className="page-header">
+        <div>
+          <h1>AI Help</h1>
+          <p className="page-subtitle">
+            Read-only Billing Analyst & human-approved Requirements Agent
+          </p>
         </div>
+      </div>
 
-        <form onSubmit={handleAsk} style={{ display: "flex", gap: "0.5rem" }}>
-          <input
-            aria-label="Billing question"
-            placeholder="Ask Billing Analyst..."
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            style={{ flex: 1, padding: "0.5rem" }}
-          />
-          <button type="submit" disabled={asking}>
-            {asking ? "Asking..." : "Ask Analyst"}
-          </button>
-        </form>
-      </section>
+      {error && <p role="alert" className="alert-error">{error}</p>}
 
-      <section style={{ marginTop: "2rem" }}>
-        <h2>Requirements Agent Proposals</h2>
-        {canPropose && projects.length > 0 && (
-          <form
-            onSubmit={handlePropose}
-            style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}
-          >
-            <select
-              aria-label="Proposal project"
-              value={projectId}
-              onChange={(e) => setProjectId(Number(e.target.value))}
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+      <div className="grid-2">
+        <section className="card">
+          <h2>Billing Analyst</h2>
+          <p style={{ fontSize: "0.82rem", color: "var(--text-subtle)" }}>
+            Read-only assistant backed by metered usage and invoice tools.
+          </p>
+
+          <div className="form-row" style={{ marginBottom: "0.75rem" }}>
+            {SAMPLE_QUESTIONS.map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setQuestion(sample)}
+              >
+                {sample}
+              </button>
+            ))}
+          </div>
+
+          <div className="chat-box" data-testid="billing-chat-log">
+            {messages.length === 0 && (
+              <span style={{ color: "var(--text-subtle)", fontSize: "0.875rem" }}>
+                Ask a question about client usage or invoices.
+              </span>
+            )}
+            {messages.map((msg, idx) => (
+              <div
+                key={idx}
+                className={`chat-bubble${msg.sender === "user" ? " user" : ""}`}
+              >
+                <strong>{msg.sender === "user" ? "You" : "Billing Analyst"}:</strong>{" "}
+                {msg.text}
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={handleAsk} className="form-row">
             <input
-              aria-label="Requirement prompt"
-              placeholder="Describe requirement in plain English..."
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              style={{ flex: 1, minWidth: 240, padding: "0.5rem" }}
-              required
+              className="input"
+              aria-label="Billing question"
+              placeholder="Ask Billing Analyst..."
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              style={{ flex: 1 }}
             />
-            <button type="submit" disabled={proposing}>
-              {proposing ? "Proposing..." : "Propose Requirement"}
+            <button type="submit" className="btn btn-primary" disabled={asking}>
+              {asking ? "Asking..." : "Ask Analyst"}
             </button>
           </form>
-        )}
+        </section>
 
-        <ul style={{ display: "grid", gap: "0.75rem", paddingLeft: "1.25rem" }}>
-          {approvals.map((appItem) => (
-            <li key={appItem.id} data-testid={`approval-${appItem.id}`}>
-              <div>
-                <strong>{appItem.proposed_data.title}</strong> [{appItem.status}]
-                {appItem.proposed_data.duplicate_flag && (
-                  <span style={{ color: "#b45309", marginLeft: "0.5rem" }}>
-                    (Potential duplicate)
-                  </span>
-                )}
-              </div>
-              <div style={{ fontSize: "0.875rem", color: "#4b5563" }}>
-                {appItem.proposed_data.description}
-              </div>
-              {canDecide && appItem.status === "pending" && (
-                <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.35rem" }}>
-                  <button
-                    type="button"
-                    onClick={() => void handleDecide(appItem.id, "approved")}
-                  >
-                    Approve Proposal
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDecide(appItem.id, "rejected")}
-                  >
-                    Reject Proposal
-                  </button>
+        <section className="card">
+          <h2>Requirements Agent Proposals</h2>
+          <p style={{ fontSize: "0.82rem", color: "var(--text-subtle)" }}>
+            Proposals pause for PM/Admin approval before writing to the project.
+          </p>
+
+          {canPropose && projects.length > 0 && (
+            <form onSubmit={handlePropose} className="form-row" style={{ marginBottom: "1rem" }}>
+              <select
+                className="select"
+                aria-label="Proposal project"
+                value={projectId}
+                onChange={(e) => setProjectId(Number(e.target.value))}
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="input"
+                aria-label="Requirement prompt"
+                placeholder="Describe requirement in plain English..."
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                style={{ flex: 1, minWidth: 200 }}
+                required
+              />
+              <button type="submit" className="btn btn-primary" disabled={proposing}>
+                {proposing ? "Proposing..." : "Propose Requirement"}
+              </button>
+            </form>
+          )}
+
+          <ul className="list-clean">
+            {approvals.map((appItem) => (
+              <li
+                key={appItem.id}
+                className="list-item"
+                data-testid={`approval-${appItem.id}`}
+                style={{ alignItems: "flex-start" }}
+              >
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
+                    <strong>{appItem.proposed_data.title}</strong>
+                    <span
+                      className={`badge${
+                        appItem.status === "approved"
+                          ? " badge-success"
+                          : appItem.status === "rejected"
+                            ? " badge-danger"
+                            : " badge-warning"
+                      }`}
+                    >
+                      [{appItem.status}]
+                    </span>
+                    {appItem.proposed_data.duplicate_flag && (
+                      <span className="badge badge-warning">Potential duplicate</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: "0.82rem", color: "var(--text-subtle)", marginTop: "0.25rem" }}>
+                    {appItem.proposed_data.description}
+                  </div>
                 </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+                {canDecide && appItem.status === "pending" && (
+                  <div className="form-row">
+                    <button
+                      type="button"
+                      className="btn btn-success btn-sm"
+                      onClick={() => void handleDecide(appItem.id, "approved")}
+                    >
+                      Approve Proposal
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() => void handleDecide(appItem.id, "rejected")}
+                    >
+                      Reject Proposal
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </Layout>
   );
 }

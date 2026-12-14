@@ -88,7 +88,9 @@ test("Full Demo Script end-to-end flow", async ({ page, request }) => {
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByText("Automated GST Reconciliation").first()).toBeVisible();
 
-  // 6. Audit log shows the actions
+  // 6. Audit log shows the actions (Admin view)
+  await page.getByRole("button", { name: "Log out" }).click();
+  await loginAs(page, "aarav.mehta@globalsystem.local");
   await page.getByRole("link", { name: "Audit Log" }).click();
   await expect(page).toHaveURL(/\/audit-logs$/);
   await expect(page.getByText("invoice_generated").first()).toBeVisible();

@@ -1,6 +1,8 @@
 from collections.abc import Generator
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import jwt
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -14,6 +16,7 @@ from app.dependencies.auth import require_role
 from app.main import app
 from app.models import Employee, Role
 from app.schemas.auth import CurrentEmployee
+from app.config import settings
 from app.services.auth_service import hash_password, reset_login_rate_limiter
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -53,6 +56,15 @@ def client_with_db(tmp_path: Path) -> Generator[TestClient, None, None]:
                 password_hash=hash_password("correct-password"),
                 role_id=dev_role_id,
                 is_active=True,
+            )
+        )
+        session.add(
+            Employee(
+                name="Inactive User",
+                email="inactive@example.com",
+                password_hash=hash_password("correct-password"),
+                role_id=dev_role_id,
+                is_active=False,
             )
         )
         session.commit()
@@ -102,6 +114,22 @@ def test_wrong_password_returns_401(client_with_db: TestClient) -> None:
     assert resp.status_code == 401
 
 
+def test_oversized_wrong_password_returns_401(client_with_db: TestClient) -> None:
+    resp = client_with_db.post(
+        "/auth/login",
+        json={"email": "dev@example.com", "password": "x" * 100},
+    )
+    assert resp.status_code == 401
+
+
+def test_deactivated_employee_cannot_log_in(client_with_db: TestClient) -> None:
+    resp = client_with_db.post(
+        "/auth/login",
+        json={"email": "inactive@example.com", "password": "correct-password"},
+    )
+    assert resp.status_code == 401
+
+
 def test_me_without_token_returns_401(client_with_db: TestClient) -> None:
     resp = client_with_db.get("/auth/me")
     assert resp.status_code == 401
@@ -122,6 +150,24 @@ def test_me_with_tampered_token_returns_401(client_with_db: TestClient) -> None:
     assert resp.status_code == 401
 
 
+def test_me_with_expired_token_returns_401(client_with_db: TestClient) -> None:
+    expired_token = jwt.encode(
+        {
+            "sub": "1",
+            "role": "Developer",
+            "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
+        },
+        settings.JWT_SECRET,
+        algorithm="HS256",
+    )
+
+    resp = client_with_db.get(
+        "/auth/me",
+        headers={"Authorization": f"Bearer {expired_token}"},
+    )
+    assert resp.status_code == 401
+
+
 def test_require_role_returns_403_when_role_not_allowed(client_with_db: TestClient) -> None:
     @app.get("/_test/admin-only")
     def admin_only_route(
@@ -129,17 +175,25 @@ def test_require_role_returns_403_when_role_not_allowed(client_with_db: TestClie
     ) -> CurrentEmployee:
         return current
 
-    login_resp = client_with_db.post(
-        "/auth/login",
-        json={"email": "dev@example.com", "password": "correct-password"},
+    test_route = next(
+        route for route in app.router.routes
+        if getattr(route, "path", None) == "/_test/admin-only"
     )
-    token = login_resp.json()["access_token"]
+    try:
+        login_resp = client_with_db.post(
+            "/auth/login",
+            json={"email": "dev@example.com", "password": "correct-password"},
+        )
+        token = login_resp.json()["access_token"]
 
-    resp = client_with_db.get(
-        "/_test/admin-only",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    assert resp.status_code == 403
+        resp = client_with_db.get(
+            "/_test/admin-only",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 403
+    finally:
+        app.router.routes.remove(test_route)
+        app.openapi_schema = None
 
 
 def test_login_rate_limiting_locks_out_after_5_failures(

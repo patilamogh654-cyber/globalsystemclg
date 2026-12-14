@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 from app.models import Invoice, InvoiceStatus, Requirement, Subscription, UsageRecord
 from app.repositories.employee_repository import get_employee_by_id
 
-BILLING_TOOL_ROLES = ("Admin", "Finance")
+BILLING_READ_ROLES = ("Admin", "PM", "Developer", "Finance")
+COLLECTIONS_TOOL_ROLES = ("Admin", "Finance")
 REQUIREMENT_TOOL_ROLES = ("Admin", "PM", "Developer")
 
 
@@ -53,8 +54,8 @@ def get_usage_by_month(
     employee_id: int,
     role: str | None = None,
 ) -> dict[str, Any]:
-    """Return monthly usage records and total quantity for a client (Admin/Finance)."""
-    _authorize(db, employee_id, role, BILLING_TOOL_ROLES)
+    """Return monthly usage records and total quantity for a client."""
+    _authorize(db, employee_id, role, BILLING_READ_ROLES)
     start_date, end_date = _parse_month_bounds(month)
 
     stmt = (
@@ -92,8 +93,8 @@ def get_invoices(
     employee_id: int,
     role: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Return all invoices for a client (Admin/Finance)."""
-    _authorize(db, employee_id, role, BILLING_TOOL_ROLES)
+    """Return all invoices for a client."""
+    _authorize(db, employee_id, role, BILLING_READ_ROLES)
 
     stmt = (
         select(Invoice)
@@ -125,7 +126,7 @@ def compare_months(
     employee_id: int,
     role: str | None = None,
 ) -> dict[str, Any]:
-    """Compare monthly usage totals between two YYYY-MM months (Admin/Finance)."""
+    """Compare monthly usage totals between two YYYY-MM months."""
     usage_a = get_usage_by_month(
         db, client_id, month_a, employee_id=employee_id, role=role
     )
@@ -184,7 +185,7 @@ def get_overdue_invoices(
     role: str | None = None,
 ) -> list[dict[str, Any]]:
     """Return all overdue invoices (Admin/Finance)."""
-    _authorize(db, employee_id, role, BILLING_TOOL_ROLES)
+    _authorize(db, employee_id, role, COLLECTIONS_TOOL_ROLES)
 
     stmt = (
         select(Invoice)

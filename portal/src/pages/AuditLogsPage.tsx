@@ -25,20 +25,56 @@ export function AuditLogsPage() {
 
   return (
     <Layout>
-      <h1>Audit Log</h1>
-      {error && (
-        <p role="alert" style={{ color: "#b91c1c" }}>
-          {error}
-        </p>
-      )}
-      <ul style={{ display: "grid", gap: "0.4rem", paddingLeft: "1.25rem" }}>
-        {logs.map((log) => (
-          <li key={log.id}>
-            <code>{log.action}</code> — {log.entity_type} #{log.entity_id} (by employee #
-            {log.actor_id})
-          </li>
-        ))}
-      </ul>
+      <div className="page-header">
+        <div>
+          <h1>Audit Log</h1>
+          <p className="page-subtitle">
+            Immutable record of every write operation and approval decision
+          </p>
+        </div>
+      </div>
+
+      {error && <p role="alert" className="alert-error">{error}</p>}
+
+      <section className="card">
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Actor</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log) => (
+                <tr key={log.id}>
+                  <td>
+                    <span className="badge badge-primary" style={{ textTransform: "none" }}>
+                      {log.action}
+                    </span>
+                  </td>
+                  <td>
+                    {log.entity_type} #{log.entity_id}
+                  </td>
+                  <td>Employee #{log.actor_id}</td>
+                  <td style={{ color: "var(--text-subtle)" }}>
+                    {new Date(log.created_at).toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+              {logs.length === 0 && !error && (
+                <tr>
+                  <td colSpan={4} style={{ color: "var(--text-subtle)" }}>
+                    No audit log entries recorded yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </Layout>
   );
 }

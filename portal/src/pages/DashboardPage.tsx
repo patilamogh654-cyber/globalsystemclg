@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiFetch } from "../api/client";
 import { Layout } from "../components/Layout";
+import { useAuth } from "../context/AuthContext";
 
 interface DashboardSummary {
   active_clients: number;
@@ -10,6 +12,7 @@ interface DashboardSummary {
 }
 
 export function DashboardPage() {
+  const { user } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,54 +36,58 @@ export function DashboardPage() {
 
   const cards = summary
     ? [
-        { key: "active-clients", label: "Active Clients", value: summary.active_clients },
-        { key: "active-projects", label: "Active Projects", value: summary.active_projects },
+        { key: "active-clients", label: "Active Clients", value: summary.active_clients, to: "/clients" },
+        { key: "active-projects", label: "Active Projects", value: summary.active_projects, to: "/projects" },
         {
           key: "draft-requirements",
           label: "Draft Requirements",
           value: summary.draft_requirements_count,
+          to: "/projects",
         },
         {
           key: "unpaid-invoices",
           label: "Unpaid Invoices",
           value: summary.unpaid_invoices_count,
+          to: "/billing",
         },
       ]
     : [];
 
   return (
     <Layout>
-      <h1>Dashboard</h1>
-      {error && <p role="alert">{error}</p>}
-      {!summary && !error && <p>Loading summary...</p>}
+      <div className="page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p className="page-subtitle">
+            Operations overview{user ? ` · Signed in as ${user.role}` : ""}
+          </p>
+        </div>
+      </div>
+
+      {error && <p role="alert" className="alert-error">{error}</p>}
+      {!summary && !error && <p className="page-subtitle">Loading summary...</p>}
       {summary && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: "1rem",
-            marginTop: "1rem",
-          }}
-        >
+        <div className="grid-cards">
           {cards.map((card) => (
-            <div
-              key={card.key}
-              data-testid={card.key}
-              style={{
-                border: "1px solid #e5e7eb",
-                borderRadius: 8,
-                padding: "1rem",
-                background: "#f9fafb",
-              }}
-            >
-              <div style={{ fontSize: "0.875rem", color: "#6b7280" }}>{card.label}</div>
-              <div style={{ fontSize: "1.75rem", fontWeight: 700, marginTop: "0.25rem" }}>
-                {card.value}
+            <Link key={card.key} to={card.to} style={{ textDecoration: "none" }}>
+              <div className="stat-card" data-testid={card.key}>
+                <div className="stat-label">{card.label}</div>
+                <div className="stat-value">{card.value}</div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
+
+      <section className="card" style={{ marginTop: "1.5rem" }}>
+        <h2>Quick Actions</h2>
+        <div className="form-row" style={{ marginTop: "0.75rem" }}>
+          <Link to="/clients" className="btn">Manage Clients</Link>
+          <Link to="/projects" className="btn">Review Requirements</Link>
+          <Link to="/billing" className="btn">Manage Invoices</Link>
+          <Link to="/ai-help" className="btn btn-primary">Open Assistant</Link>
+        </div>
+      </section>
     </Layout>
   );
 }
