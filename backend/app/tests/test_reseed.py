@@ -6,7 +6,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import Employee
+from app.models import Client, ClientSystem, Employee, Project, Requirement
 from app.services.auth_service import verify_password
 from scripts.reseed import DEMO_PASSWORD, reseed
 
@@ -54,5 +54,30 @@ def test_reseed_creates_six_employees_with_role_distribution(tmp_path: Path) -> 
                 verify_password(DEMO_PASSWORD, emp.password_hash)
                 for emp in employees
             )
+
+            clients = list(session.scalars(select(Client)).all())
+            assert len(clients) == 1
+            assert clients[0].name == "Prudent Clothing"
+
+            systems = list(session.scalars(select(ClientSystem)).all())
+            assert len(systems) == 1
+            assert systems[0].name == "Prudent Clothing Management System"
+            assert systems[0].client_id == clients[0].id
+
+            projects = list(session.scalars(select(Project)).all())
+            assert len(projects) == 1
+            assert projects[0].client_system_id == systems[0].id
+            assert projects[0].stage == "development"
+
+            requirements = list(
+                session.scalars(
+                    select(Requirement).where(Requirement.project_id == projects[0].id)
+                ).all()
+            )
+            assert len(requirements) == 8
+            status_counts = Counter(req.status for req in requirements)
+            assert status_counts["draft"] >= 1
+            assert status_counts["approved"] >= 1
+            assert status_counts["rejected"] >= 1
     finally:
         engine.dispose()

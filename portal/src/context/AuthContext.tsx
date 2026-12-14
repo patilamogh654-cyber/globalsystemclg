@@ -18,8 +18,15 @@ interface LoginResponse {
   token_type: string;
 }
 
+export interface CurrentUser {
+  id: number;
+  email: string;
+  role: string;
+}
+
 interface AuthContextValue {
   token: string | null;
+  user: CurrentUser | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
@@ -28,10 +35,12 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<CurrentUser | null>(null);
   const navigate = useNavigate();
 
   const logout = useCallback(() => {
     setToken(null);
+    setUser(null);
     setApiToken(null);
     navigate("/login", { replace: true });
   }, [navigate]);
@@ -39,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setToken(null);
+      setUser(null);
       setApiToken(null);
       navigate("/login", { replace: true });
     });
@@ -51,15 +61,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      setToken(data.access_token);
       setApiToken(data.access_token);
+      const me = await apiFetch<CurrentUser>("/auth/me");
+      setToken(data.access_token);
+      setUser(me);
       navigate("/dashboard", { replace: true });
     },
     [navigate],
   );
 
   return (
-    <AuthContext.Provider value={{ token, login, logout }}>
+    <AuthContext.Provider value={{ token, user, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
