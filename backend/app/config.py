@@ -33,6 +33,14 @@ class Settings(BaseSettings):
             )
         return value
 
+    @field_validator("ALLOWED_ORIGINS")
+    @classmethod
+    def reject_wildcard_origin(cls, value: str) -> str:
+        origins = [o.strip() for o in value.split(",") if o.strip()]
+        if "*" in origins:
+            raise ValueError("ALLOWED_ORIGINS cannot contain wildcard '*'.")
+        return value
+
     @property
     def allowed_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]

@@ -1,4 +1,6 @@
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+import time
 
 import bcrypt
 import jwt
@@ -11,6 +13,22 @@ from app.models import Employee
 from app.repositories.employee_repository import get_employee_by_email
 
 JWT_ALGORITHM = "HS256"
+MAX_LOGIN_ATTEMPTS = 5
+LOCKOUT_WINDOW_SECONDS = 60
+
+_failed_attempts: dict[str, list[float]] = defaultdict(list)
+
+
+def reset_login_rate_limiter() -> None:
+    """Clear in-memory failed login attempt tracking (used in tests)."""
+    _failed_attempts.clear()
+
+
+def _prune_attempts(key: str, now: float) -> list[float]:
+    cutoff = now - LOCKOUT_WINDOW_SECONDS
+    recent = [ts for ts in _failed_attempts[key] if ts > cutoff]
+    _failed_attempts[key] = recent
+    return recent
 
 
 def hash_password(password: str) -> str:
@@ -47,16 +65,28 @@ def decode_access_token(token: str) -> dict:
 
 
 def authenticate_employee(db: Session, email: str, password: str) -> Employee:
-    """Validate employee credentials and return the active employee."""
+    """Validate employee credentials with basic rate limiting/lockout."""
+    key = email.strip().lower()
+    now = time.monotonic()
+    recent = _prune_attempts(key, now)
+    if len(recent) >= MAX_LOGIN_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Try again later.",
+        )
+
     employee = get_employee_by_email(db, email)
     if (
         employee is None
         or not employee.is_active
         or not verify_password(password, employee.password_hash)
     ):
+        _failed_attempts[key].append(now)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    _failed_attempts.pop(key, None)
     return employee

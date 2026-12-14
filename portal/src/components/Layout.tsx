@@ -7,6 +7,8 @@ const NAV_LINKS = [
   { to: "/clients", label: "Clients & Systems" },
   { to: "/projects", label: "Projects & Requirements" },
   { to: "/billing", label: "Billing" },
+  { to: "/ai-help", label: "AI Help" },
+  { to: "/audit-logs", label: "Audit Log" },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {

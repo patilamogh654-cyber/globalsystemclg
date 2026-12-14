@@ -9,6 +9,7 @@ from app.schemas.requirement import (
     RequirementResponse,
     RequirementStatusUpdate,
 )
+from app.services.audit_service import write_audit
 from app.services.requirement_service import (
     create_requirement_record,
     list_all_requirements,
@@ -46,18 +47,32 @@ def create_requirement(
     db: Session = Depends(get_db),
 ) -> RequirementResponse:
     """Create a requirement in draft status (Developer, PM, Admin)."""
-    return create_requirement_record(db, payload, created_by=current_employee.id)
+    requirement = create_requirement_record(db, payload, created_by=current_employee.id)
+    write_audit(
+        db,
+        employee_id=current_employee.id,
+        action="requirement_created",
+        entity_type="requirement",
+        entity_id=requirement.id,
+    )
+    return requirement
 
 
-@router.patch(
-    "/{requirement_id}/status",
-    response_model=RequirementResponse,
-    dependencies=[Depends(require_role(*APPROVE_ROLES))],
-)
+@router.patch("/{requirement_id}/status", response_model=RequirementResponse)
 def patch_requirement_status(
     requirement_id: int,
     payload: RequirementStatusUpdate,
+    current_employee: CurrentEmployee = Depends(require_role(*APPROVE_ROLES)),
     db: Session = Depends(get_db),
 ) -> RequirementResponse:
     """Approve or reject a requirement (Admin and PM only)."""
-    return update_requirement_status(db, requirement_id, payload.status)
+    requirement = update_requirement_status(db, requirement_id, payload.status)
+    write_audit(
+        db,
+        employee_id=current_employee.id,
+        action="requirement_status_updated",
+        entity_type="requirement",
+        entity_id=requirement.id,
+        details={"status": requirement.status},
+    )
+    return requirement

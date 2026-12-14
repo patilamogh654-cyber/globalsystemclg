@@ -14,7 +14,7 @@ from app.dependencies.auth import require_role
 from app.main import app
 from app.models import Employee, Role
 from app.schemas.auth import CurrentEmployee
-from app.services.auth_service import hash_password
+from app.services.auth_service import hash_password, reset_login_rate_limiter
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = BACKEND_DIR / "alembic.ini"
@@ -22,6 +22,7 @@ ALEMBIC_INI = BACKEND_DIR / "alembic.ini"
 
 @pytest.fixture()
 def client_with_db(tmp_path: Path) -> Generator[TestClient, None, None]:
+    reset_login_rate_limiter()
     db_path = tmp_path / "test_auth.db"
     db_url = f"sqlite:///{db_path}"
 
@@ -139,3 +140,20 @@ def test_require_role_returns_403_when_role_not_allowed(client_with_db: TestClie
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 403
+
+
+def test_login_rate_limiting_locks_out_after_5_failures(
+    client_with_db: TestClient,
+) -> None:
+    for _ in range(5):
+        resp = client_with_db.post(
+            "/auth/login",
+            json={"email": "dev@example.com", "password": "wrong-password"},
+        )
+        assert resp.status_code == 401
+
+    locked_resp = client_with_db.post(
+        "/auth/login",
+        json={"email": "dev@example.com", "password": "correct-password"},
+    )
+    assert locked_resp.status_code == 429

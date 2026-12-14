@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Invoice, Requirement, Subscription, UsageRecord
+from app.models import Invoice, InvoiceStatus, Requirement, Subscription, UsageRecord
 from app.repositories.employee_repository import get_employee_by_id
 
 BILLING_TOOL_ROLES = ("Admin", "Finance")
@@ -174,4 +174,34 @@ def get_requirements(
             "created_by": req.created_by,
         }
         for req in requirements
+    ]
+
+
+def get_overdue_invoices(
+    db: Session,
+    *,
+    employee_id: int,
+    role: str | None = None,
+) -> list[dict[str, Any]]:
+    """Return all overdue invoices (Admin/Finance)."""
+    _authorize(db, employee_id, role, BILLING_TOOL_ROLES)
+
+    stmt = (
+        select(Invoice)
+        .where(Invoice.status == InvoiceStatus.OVERDUE.value)
+        .order_by(Invoice.period_start, Invoice.id)
+    )
+    invoices = list(db.scalars(stmt).all())
+    return [
+        {
+            "id": inv.id,
+            "client_id": inv.client_id,
+            "subscription_id": inv.subscription_id,
+            "period_start": inv.period_start.isoformat(),
+            "period_end": inv.period_end.isoformat(),
+            "total_usage": inv.total_usage,
+            "total_amount": float(inv.total_amount),
+            "status": inv.status,
+        }
+        for inv in invoices
     ]

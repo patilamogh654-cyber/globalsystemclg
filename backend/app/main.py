@@ -1,8 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 # Rule: All configuration must come from app.config.settings; never read os.environ directly.
 from app.config import settings
+from app.routes.agents import router as agents_router
+from app.routes.audit import router as audit_router
 from app.routes.auth import router as auth_router
 from app.routes.billing import router as billing_router
 from app.routes.clients import router as clients_router
@@ -30,3 +33,11 @@ app.include_router(projects_router)
 app.include_router(requirements_router)
 app.include_router(billing_router)
 app.include_router(dashboard_router)
+app.include_router(agents_router)
+app.include_router(audit_router)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    """Ensure unhandled errors never leak raw stack traces."""
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})

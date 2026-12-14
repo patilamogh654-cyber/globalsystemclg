@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies.auth import require_role
+from app.schemas.auth import CurrentEmployee
 from app.schemas.client import (
     ClientCreate,
     ClientResponse,
@@ -11,6 +12,7 @@ from app.schemas.client import (
     ClientSystemUpdate,
     ClientUpdate,
 )
+from app.services.audit_service import write_audit
 from app.services.client_service import (
     create_client_record,
     create_client_system_record,
@@ -40,28 +42,41 @@ def get_clients(db: Session = Depends(get_db)) -> list[ClientResponse]:
     "/clients",
     response_model=ClientResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_role(*WRITE_ROLES))],
 )
 def create_client(
     payload: ClientCreate,
+    current_employee: CurrentEmployee = Depends(require_role(*WRITE_ROLES)),
     db: Session = Depends(get_db),
 ) -> ClientResponse:
     """Create a client (Admin and PM only)."""
-    return create_client_record(db, payload)
+    client = create_client_record(db, payload)
+    write_audit(
+        db,
+        employee_id=current_employee.id,
+        action="client_created",
+        entity_type="client",
+        entity_id=client.id,
+    )
+    return client
 
 
-@router.patch(
-    "/clients/{client_id}",
-    response_model=ClientResponse,
-    dependencies=[Depends(require_role(*WRITE_ROLES))],
-)
+@router.patch("/clients/{client_id}", response_model=ClientResponse)
 def patch_client(
     client_id: int,
     payload: ClientUpdate,
+    current_employee: CurrentEmployee = Depends(require_role(*WRITE_ROLES)),
     db: Session = Depends(get_db),
 ) -> ClientResponse:
     """Update a client (Admin and PM only)."""
-    return update_client_record(db, client_id, payload)
+    client = update_client_record(db, client_id, payload)
+    write_audit(
+        db,
+        employee_id=current_employee.id,
+        action="client_updated",
+        entity_type="client",
+        entity_id=client.id,
+    )
+    return client
 
 
 @router.get(
@@ -81,25 +96,38 @@ def get_client_systems(
     "/client-systems",
     response_model=ClientSystemResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_role(*WRITE_ROLES))],
 )
 def create_client_system(
     payload: ClientSystemCreate,
+    current_employee: CurrentEmployee = Depends(require_role(*WRITE_ROLES)),
     db: Session = Depends(get_db),
 ) -> ClientSystemResponse:
     """Create a client system (Admin and PM only)."""
-    return create_client_system_record(db, payload)
+    system = create_client_system_record(db, payload)
+    write_audit(
+        db,
+        employee_id=current_employee.id,
+        action="client_system_created",
+        entity_type="client_system",
+        entity_id=system.id,
+    )
+    return system
 
 
-@router.patch(
-    "/client-systems/{system_id}",
-    response_model=ClientSystemResponse,
-    dependencies=[Depends(require_role(*WRITE_ROLES))],
-)
+@router.patch("/client-systems/{system_id}", response_model=ClientSystemResponse)
 def patch_client_system(
     system_id: int,
     payload: ClientSystemUpdate,
+    current_employee: CurrentEmployee = Depends(require_role(*WRITE_ROLES)),
     db: Session = Depends(get_db),
 ) -> ClientSystemResponse:
     """Update a client system (Admin and PM only)."""
-    return update_client_system_record(db, system_id, payload)
+    system = update_client_system_record(db, system_id, payload)
+    write_audit(
+        db,
+        employee_id=current_employee.id,
+        action="client_system_updated",
+        entity_type="client_system",
+        entity_id=system.id,
+    )
+    return system
